@@ -4,7 +4,10 @@ const context = canvas.getContext("2d");
 let model = null;
 let positions = [];
 let rawPoints = [];
-let angle = 0;
+let yaw = 0;
+let pitch = 0;
+let drag = null;
+let suppressClick = false;
 let wordIds = new Set();
 let selected = null;
 let hovered = null;
@@ -49,7 +52,12 @@ function principalComponents(vectors) {
 }
 
 function projectToCanvas(points) {
-  const rotated = points.map(([x, y, z]) => [x * Math.cos(angle) + z * Math.sin(angle), y]);
+  const rotated = points.map(([x, y, z]) => {
+    const horizontal = x * Math.cos(yaw) + z * Math.sin(yaw);
+    const depth = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    const vertical = y * Math.cos(pitch) - depth * Math.sin(pitch);
+    return [horizontal, vertical];
+  });
   const xs = rotated.map((point) => point[0]);
   const ys = rotated.map((point) => point[1]);
   const minX = Math.min(...xs);
@@ -168,19 +176,59 @@ export function highlightWord(tokens) {
   else draw();
 }
 
-canvas.addEventListener("mousemove", (event) => {
+function updateRotation() {
+  positions = projectToCanvas(rawPoints);
+  draw();
+}
+
+function syncSliders() {
+  $("embedding-yaw").value = String(Math.round(yaw * 180 / Math.PI));
+  $("embedding-pitch").value = String(Math.round(pitch * 180 / Math.PI));
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  drag = { x: event.clientX, y: event.clientY, moved: false };
+  canvas.setPointerCapture(event.pointerId);
+  canvas.style.cursor = "grabbing";
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (drag) {
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+    yaw = Math.max(-Math.PI, Math.min(Math.PI, yaw + dx * 0.008));
+    pitch = Math.max(-Math.PI, Math.min(Math.PI, pitch - dy * 0.008));
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    syncSliders();
+    updateRotation();
+    return;
+  }
   const next = nearestPoint(event);
   if (next !== hovered) {
     hovered = next;
-    canvas.style.cursor = hovered === null ? "default" : "pointer";
+    canvas.style.cursor = hovered === null ? "grab" : "pointer";
     draw();
   }
 });
-canvas.addEventListener("mouseleave", () => {
+canvas.addEventListener("pointerup", (event) => {
+  if (!drag) return;
+  suppressClick = drag.moved;
+  drag = null;
+  canvas.releasePointerCapture(event.pointerId);
+  canvas.style.cursor = "grab";
+});
+canvas.addEventListener("pointercancel", () => {
+  drag = null;
+  canvas.style.cursor = "grab";
+});
+canvas.addEventListener("pointerleave", () => {
+  if (drag) return;
   hovered = null;
   draw();
 });
 canvas.addEventListener("click", (event) => {
+  if (suppressClick) { suppressClick = false; return; }
   const index = nearestPoint(event);
   if (index !== null) select(index);
 });
@@ -193,8 +241,11 @@ $("embedding-search").addEventListener("input", (event) => {
   );
   if (index >= 0) select(index);
 });
-$("embedding-rotate").addEventListener("input", (event) => {
-  angle = Number(event.target.value) * Math.PI / 180;
-  positions = projectToCanvas(rawPoints);
-  draw();
+$("embedding-yaw").addEventListener("input", (event) => {
+  yaw = Number(event.target.value) * Math.PI / 180;
+  updateRotation();
+});
+$("embedding-pitch").addEventListener("input", (event) => {
+  pitch = Number(event.target.value) * Math.PI / 180;
+  updateRotation();
 });

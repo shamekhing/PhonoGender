@@ -93,8 +93,12 @@
           <div class="section-title"><div><p class="section-number">04 / LEARNED EMBEDDINGS</p><h2 id="embedding-title">The sound map</h2></div></div>
           <label class="search-label" for="embedding-search">Find a token <input id="embedding-search" type="search" placeholder="Type an IPA token" autocomplete="off" /></label>
         </div>
-        <p class="hint">All 67 learned token vectors projected from 16 dimensions onto three principal components. Rotate the view to reveal the third axis. Tokens from the current word glow.</p>
-        <label class="rotation-control" for="embedding-rotate">Rotate embedding view <input id="embedding-rotate" type="range" min="-180" max="180" value="0" /></label>
+        <p class="hint">All 67 learned token vectors projected from 16 dimensions onto three principal components. Rotate horizontally and vertically to explore their shape. Tokens from the current word glow.</p>
+        <div class="rotation-controls">
+          <label for="embedding-yaw">Horizontal rotation <input id="embedding-yaw" type="range" min="-180" max="180" value="0" /></label>
+          <label for="embedding-pitch">Vertical rotation <input id="embedding-pitch" type="range" min="-180" max="180" value="0" /></label>
+          <span>Drag the plot to rotate both axes</span>
+        </div>
         <div class="embedding-layout">
           <div class="embedding-plot"><canvas id="embedding-canvas" width="720" height="470" aria-label="Two-dimensional projection of learned sound embeddings"></canvas><div class="embedding-legend"><span><i class="legend-word"></i> Current word</span><span><i class="legend-other"></i> Other tokens</span><span><i class="legend-selected"></i> Selected</span></div></div>
           <div class="neighbor-card"><p class="section-number">SELECTED TOKEN</p><h3 id="embedding-selected">Choose a point</h3><p class="field-note">Cosine neighbors use the complete learned vectors, not their two-dimensional positions.</p><div id="embedding-neighbors" class="embedding-neighbors"></div></div>

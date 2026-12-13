@@ -230,11 +230,13 @@ button { font: inherit; cursor: pointer; }
 
 .search-label { width: min(230px, 100%); color: #93afba; }
 .search-label input { height: 42px; margin-top: 8px; }
-.rotation-control { display: flex; align-items: center; gap: 18px; color: #a7bac5; font-size: .82rem; margin-top: 12px; }
-.rotation-control input { width: min(230px, 45vw); height: auto; accent-color: #83dfc5; }
+.rotation-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 18px 26px; margin-top: 16px; }
+.rotation-controls label { display: grid; gap: 5px; color: #a7bac5; font-size: .82rem; margin: 0; }
+.rotation-controls input { width: min(230px, 45vw); height: auto; accent-color: #83dfc5; }
+.rotation-controls > span { color: #829eaa; font-size: .78rem; padding-bottom: 5px; }
 .embedding-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(215px, 1fr); gap: 16px; margin-top: 24px; }
 .embedding-plot { min-width: 0; overflow: hidden; background: #10212e; border: 1px solid #395263; border-radius: 13px; padding: 12px; }
-#embedding-canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+#embedding-canvas { display: block; width: 100%; height: auto; border-radius: 8px; cursor: grab; touch-action: none; }
 .embedding-legend { display: flex; flex-wrap: wrap; gap: 16px; color: #99b2bc; font-size: .72rem; padding: 8px 8px 3px; }
 .embedding-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .embedding-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
