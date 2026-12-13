@@ -36,6 +36,9 @@ jobs:
           test -s site/assets/DATA_ATTRIBUTION.txt
           node --check site/app.mjs
           node --check site/core.mjs
+          node --check site/model-trace.mjs
+          node --check site/layer-view.mjs
+          node --check site/embedding-space.mjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

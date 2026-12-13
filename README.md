@@ -357,6 +357,9 @@ PhonoGender/
 │   ├── styles.css
 │   ├── app.mjs
 │   ├── core.mjs
+│   ├── model-trace.mjs
+│   ├── layer-view.mjs
+│   ├── embedding-space.mjs
 │   └── assets/                    # Browser copies of exported model assets
 │       ├── model.onnx
 │       ├── model.json
@@ -459,13 +462,14 @@ flowchart LR
     B --> C[Token IDs]
     C --> D[Local model inference]
     D --> E[Article probabilities]
-    D --> F[Token, ID and logit trace]
+    D --> F[Layer states and attention]
     D --> G[One-sound masking effects]
+    D --> H[Embedding space projection]
 ```
 
-The interface in `site/` uses static HTML, CSS and JavaScript with ONNX Runtime Web. The model executes locally in the browser. The page shows the sound tokens, token IDs, model stages, logits and temperature-scaled article probabilities. Its sound influence chart masks each phone in turn and shows the change in a selected article's logit. These extra ONNX calls are inference only; the site contains no training path. ONNX Runtime Web is loaded from a pinned CDN version, so the first load needs network access.
+The interface in `site/` uses static HTML, CSS and JavaScript with ONNX Runtime Web. The model executes locally in the browser. The page shows sound tokens, token IDs, logits and temperature-scaled article probabilities. A guided layer view displays raw embeddings, positional vectors, both encoder outputs, both attention heads, Q/K/V projections, post-attention states, feed-forward activations, mean pooling, classifier channel contributions and final logits. The embedding map projects all 67 learned token vectors into two principal components and lists nearest neighbors using the original 16-dimensional vectors. The sound influence chart masks each phone in turn and shows the change in a selected article's logit. These extra calculations are inference only; the site contains no training path. ONNX Runtime Web is loaded from a pinned CDN version, so the first load needs network access.
 
-The pronunciation dictionary enables inference for retained corpus words. Users may enter exact IPA tokens separated by `|` for other words. Arbitrary unseen written words still require a browser-compatible grapheme-to-phoneme implementation. Masking effects measure sensitivity to a token replacement, not attention or a causal linguistic rule. The exported ONNX graph returns logits only, so attention heatmaps require a future export with additional outputs or an equivalent implementation.
+The pronunciation dictionary enables inference for retained corpus words. Users may enter exact IPA tokens separated by `|` for other words. Arbitrary unseen written words still require a browser-compatible grapheme-to-phoneme implementation. Masking effects measure sensitivity to a token replacement, not a causal linguistic rule. The exported ONNX graph returns logits only, so the layer view reconstructs intermediate values from the exported JSON weights. Its reconstructed logits match all 30 golden cases with a maximum absolute difference below 0.000003. The page checks agreement with ONNX for each submitted word before showing the layer view. The two-dimensional embedding map is a projection; its distances are not a phonetic metric.
 
 The exported browser assets are now copied to `site/assets/`. To refresh them after a future training run:
 
@@ -478,7 +482,7 @@ python3 -m http.server 8000 --directory site
 
 Open `http://localhost:8000`. The site shows a waiting message when `model.onnx` or `model.json` is missing. If `pronunciations.json` is missing, direct token input remains available. The site's token IDs and copied ONNX logits were checked against all 30 cases in `outputs/full/export/golden.json`. Review the pronunciation dictionary's CC BY-SA attribution before publishing.
 
-The workflow at `.github/workflows/pages.yml` publishes `site/` through GitHub Actions on pushes to `main` or `master` that change the site or workflow. It can also be run manually. It checks that the model and attribution assets exist before uploading the site. In the repository's Pages settings, choose **GitHub Actions** as the source. The workflow does not train a model.
+The workflow at `.github/workflows/pages.yml` publishes `site/` through GitHub Actions on pushes to `main` or `master` that change the site or workflow. It can also be run manually. It checks that the model and attribution assets exist before uploading the site. In the repository's **Settings → Pages → Build and deployment**, choose **GitHub Actions** as the source, then rerun the workflow. A `Get Pages site failed: Not Found` error at `configure-pages` means this one-time Pages setup is missing. Adding `enablement: true` with the workflow's default `GITHUB_TOKEN` will not create the Pages site because the action requires a separate token with repository administration or Pages write permission. The workflow does not train a model.
 
 ## Results and reproducibility
 

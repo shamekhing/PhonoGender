@@ -6,6 +6,9 @@ import {
   maskedInputs,
   pronunciationFor,
 } from "./core.mjs";
+import { traceModel } from "./model-trace.mjs";
+import { setLayerTrace } from "./layer-view.mjs";
+import { highlightWord, setEmbeddingModel } from "./embedding-space.mjs";
 
 const element = (id) => document.getElementById(id);
 const asset = (name) => new URL(`./assets/${name}`, import.meta.url);
@@ -13,6 +16,7 @@ const state = {
   session: null,
   manifest: null,
   dictionary: null,
+  exportData: null,
   lastPrediction: null,
   focus: 0,
 };
@@ -36,7 +40,8 @@ async function initialize() {
   }
 
   try {
-    const { manifest } = await loadJson("model.json");
+    const exportData = await loadJson("model.json");
+    const { manifest } = exportData;
     if (!Array.isArray(manifest?.vocab) || !manifest.vocab.length) {
       throw new Error("Export vocabulary is missing.");
     }
@@ -44,6 +49,8 @@ async function initialize() {
       throw new Error("Unexpected class order in export.");
     }
     state.manifest = manifest;
+    state.exportData = exportData;
+    setEmbeddingModel(exportData);
 
     try {
       state.dictionary = await loadJson("pronunciations.json");
@@ -223,12 +230,21 @@ element("inference-form").addEventListener("submit", async (event) => {
     const [logits] = await runRows([ids]);
     const maskedLogits = await runRows(maskedInputs(ids));
     const probabilities = calibratedProbabilities(logits, state.manifest.temperature);
+    const trace = traceModel(ids, state.exportData);
+    const largestDifference = Math.max(...logits.map((value, index) =>
+      Math.abs(value - trace.logits[index]),
+    ));
+    if (largestDifference > 1e-3) {
+      throw new Error("Layer reconstruction disagrees with ONNX; inspection was stopped.");
+    }
 
     state.focus = showProbabilities(probabilities);
     state.lastPrediction = { phones, logits, maskedLogits };
     showFocusButtons();
     showInfluence();
     showTrace(tokens, ids, logits);
+    setLayerTrace(trace, tokens);
+    highlightWord(tokens);
     if (unknown.length) {
       element("input-message").textContent =
         `Unknown tokens mapped to <UNK>: ${unknown.join(", ")}`;

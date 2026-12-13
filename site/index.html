@@ -54,10 +54,60 @@
         </div>
       </section>
 
+      <section class="layer-tour panel" aria-labelledby="layer-title">
+        <div class="tour-topline">
+          <div>
+            <p class="section-number">03 / INSIDE THE MODEL</p>
+            <h2 id="layer-title">Watch the word move through the network</h2>
+          </div>
+          <div class="tour-controls">
+            <button id="step-back" type="button" aria-label="Previous model step" disabled>←</button>
+            <button id="play-tour" type="button" disabled>Play steps</button>
+            <button id="step-forward" type="button" aria-label="Next model step" disabled>→</button>
+          </div>
+        </div>
+        <p class="hint">Real values from this trained model. Step through its sound vectors, two encoder layers, pooling, and final logits. Choose an attention head and a sound to inspect where it looks.</p>
+        <div id="layer-steps" class="layer-steps" role="group" aria-label="Model stages"></div>
+        <div id="layer-empty" class="influence-empty">Run inference to open the layer view.</div>
+        <div id="layer-content" hidden>
+          <div class="layer-heading"><div><span id="layer-counter" class="section-number"></span><h3 id="layer-name"></h3></div><p id="layer-description"></p></div>
+          <div id="layer-token-strip" class="layer-token-strip" role="group" aria-label="Choose a sound token"></div>
+          <div id="vector-buttons" class="vector-buttons" role="group" aria-label="Choose layer values"></div>
+          <div class="layer-panels">
+            <div class="viz-card">
+              <div class="viz-heading"><h3>Token representations</h3><span>sounds × channels</span></div>
+              <div class="canvas-scroll"><canvas id="state-canvas" aria-label="Token representation heatmap"></canvas></div>
+              <p class="field-note">Teal is positive, coral is negative. Colors are scaled within this stage.</p>
+            </div>
+            <div class="viz-card">
+              <div class="viz-heading"><h3 id="attention-heading">Attention</h3><div id="head-buttons" class="head-buttons" role="group" aria-label="Choose attention head"></div></div>
+              <div id="attention-placeholder" class="attention-placeholder">Attention is computed inside each encoder block.</div>
+              <div id="attention-view" hidden>
+                <div class="canvas-scroll"><canvas id="attention-canvas" aria-label="Attention matrix"></canvas></div>
+                <p id="query-label" class="field-note"></p>
+                <div id="attention-links" class="attention-links"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="embedding panel" aria-labelledby="embedding-title">
+        <div class="embedding-heading">
+          <div><p class="section-number">04 / LEARNED EMBEDDINGS</p><h2 id="embedding-title">The sound map</h2></div>
+          <label class="search-label" for="embedding-search">Find a token <input id="embedding-search" type="search" placeholder="Type an IPA token" autocomplete="off" /></label>
+        </div>
+        <p class="hint">All 67 learned token vectors projected from 16 dimensions into two principal components. Tokens from the current word glow. Select a point to inspect its nearest neighbors in the full 16-dimensional space.</p>
+        <div class="embedding-layout">
+          <div class="embedding-plot"><canvas id="embedding-canvas" width="720" height="470" aria-label="Two-dimensional projection of learned sound embeddings"></canvas><div class="embedding-legend"><span><i class="legend-word"></i> Current word</span><span><i class="legend-other"></i> Other tokens</span><span><i class="legend-selected"></i> Selected</span></div></div>
+          <div class="neighbor-card"><p class="section-number">SELECTED TOKEN</p><h3 id="embedding-selected">Choose a point</h3><p class="field-note">Cosine neighbors use the complete learned vectors, not their two-dimensional positions.</p><div id="embedding-neighbors" class="embedding-neighbors"></div></div>
+        </div>
+      </section>
+
       <section class="influence panel" aria-labelledby="influence-title">
         <div class="influence-heading">
           <div>
-            <p class="section-number">03 / SOUND INFLUENCE</p>
+            <p class="section-number">05 / SOUND INFLUENCE</p>
             <h2 id="influence-title">Which sounds move the prediction?</h2>
           </div>
           <div id="focus-buttons" class="focus-buttons" role="group" aria-label="Article to inspect"></div>
@@ -70,14 +120,14 @@
       </section>
 
       <section class="trace panel" aria-labelledby="trace-title">
-        <div class="trace-heading"><div><p class="section-number">04 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div><p>Inference runs locally in your browser.</p></div>
+        <div class="trace-heading"><div><p class="section-number">06 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div><p>Inference runs locally in your browser.</p></div>
         <div class="stages" aria-label="Inference stages"><span>Pronunciation</span><b>→</b><span>Token IDs</span><b>→</b><span>2 encoder blocks</span><b>→</b><span>Mean pooling</span><b>→</b><span>3 logits</span></div>
         <div class="trace-grid">
           <div><h3>Sound tokens</h3><div id="token-list" class="tokens muted">Waiting for input</div></div>
           <div><h3>Token IDs</h3><div id="id-list" class="tokens muted">Waiting for input</div></div>
           <div><h3>Raw logits</h3><div id="logit-list" class="tokens muted">Waiting for inference</div></div>
         </div>
-        <p class="field-note">The current ONNX export returns logits only. Per-head attention is not available in this browser view.</p>
+        <p class="field-note">The layer view reconstructs intermediate states from the exported weights. ONNX produces the displayed prediction; the site checks that both implementations agree.</p>
       </section>
 
       <footer>Research prototype · Pronunciations derive from the German Nouns dataset and eSpeak NG. <a href="https://github.com/gambolputty/german-nouns">Source and attribution</a></footer>

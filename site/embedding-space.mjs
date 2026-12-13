@@ -1,0 +1,191 @@
+const $ = (id) => document.getElementById(id);
+const canvas = $("embedding-canvas");
+const context = canvas.getContext("2d");
+let model = null;
+let positions = [];
+let wordIds = new Set();
+let selected = null;
+let hovered = null;
+
+function dot(a, b) {
+  return a.reduce((sum, value, index) => sum + value * b[index], 0);
+}
+
+function normalize(vector) {
+  const norm = Math.sqrt(dot(vector, vector)) || 1;
+  return vector.map((value) => value / norm);
+}
+
+function principalComponents(vectors) {
+  const dimension = vectors[0].length;
+  const means = Array.from({ length: dimension }, (_, channel) =>
+    vectors.reduce((sum, row) => sum + row[channel], 0) / vectors.length,
+  );
+  const centered = vectors.map((row) => row.map((value, channel) => value - means[channel]));
+  const covariance = Array.from({ length: dimension }, (_, i) =>
+    Array.from({ length: dimension }, (_, j) =>
+      centered.reduce((sum, row) => sum + row[i] * row[j], 0) / vectors.length,
+    ),
+  );
+  const multiply = (vector) => covariance.map((row) => dot(row, vector));
+  const components = [];
+  for (let component = 0; component < 2; component += 1) {
+    let direction = normalize(Array.from({ length: dimension }, (_, index) =>
+      Math.sin((index + 1) * (component + 1) * 1.7),
+    ));
+    for (let iteration = 0; iteration < 120; iteration += 1) {
+      let next = multiply(direction);
+      for (const previous of components) {
+        const overlap = dot(next, previous);
+        next = next.map((value, index) => value - overlap * previous[index]);
+      }
+      direction = normalize(next);
+    }
+    components.push(direction);
+  }
+  return centered.map((row) => components.map((axis) => dot(row, axis)));
+}
+
+function projectToCanvas(points) {
+  const xs = points.map((point) => point[0]);
+  const ys = points.map((point) => point[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const margin = 52;
+  const width = canvas.width - 2 * margin;
+  const height = canvas.height - 2 * margin;
+  return points.map(([x, y]) => ({
+    x: margin + ((x - minX) / (maxX - minX || 1)) * width,
+    y: canvas.height - margin - ((y - minY) / (maxY - minY || 1)) * height,
+  }));
+}
+
+function draw() {
+  if (!model) return;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#10212e";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = "#294557";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(32, canvas.height / 2);
+  context.lineTo(canvas.width - 32, canvas.height / 2);
+  context.moveTo(canvas.width / 2, 32);
+  context.lineTo(canvas.width / 2, canvas.height - 32);
+  context.stroke();
+  context.fillStyle = "#718e9d";
+  context.font = "11px system-ui";
+  context.fillText("PC 1", canvas.width - 62, canvas.height / 2 - 9);
+  context.fillText("PC 2", canvas.width / 2 + 9, 43);
+
+  positions.forEach(({ x, y }, index) => {
+    const active = wordIds.has(index);
+    const chosen = index === selected;
+    const hoveredHere = index === hovered;
+    context.beginPath();
+    context.arc(x, y, chosen ? 9 : active ? 6.5 : 4.3, 0, Math.PI * 2);
+    context.fillStyle = chosen ? "#f6c18a" : active ? "#84e4c9" : "#6e91a4";
+    context.fill();
+    if (chosen || hoveredHere) {
+      context.strokeStyle = "#e9f4f4";
+      context.lineWidth = 2;
+      context.stroke();
+      context.fillStyle = "#eff7f7";
+      context.font = "14px Georgia";
+      context.fillText(model.manifest.vocab[index], x + 12, y - 10);
+    }
+  });
+}
+
+function cosine(a, b) {
+  return dot(a, b) / ((Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b))) || 1);
+}
+
+function select(index) {
+  selected = index;
+  const token = model.manifest.vocab[index];
+  $("embedding-selected").textContent = token;
+  const neighbors = model.weights["embedding.weight"]
+    .map((vector, candidate) => ({
+      index: candidate,
+      similarity: cosine(model.weights["embedding.weight"][index], vector),
+    }))
+    .filter((entry) => entry.index !== index)
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, 8);
+  const target = $("embedding-neighbors");
+  target.replaceChildren();
+  for (const neighbor of neighbors) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "neighbor-row";
+    const name = document.createElement("span");
+    name.textContent = model.manifest.vocab[neighbor.index];
+    const value = document.createElement("span");
+    value.textContent = neighbor.similarity.toFixed(2);
+    row.append(name, value);
+    row.addEventListener("click", () => select(neighbor.index));
+    target.append(row);
+  }
+  draw();
+}
+
+function nearestPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * canvas.width / rect.width;
+  const y = (event.clientY - rect.top) * canvas.height / rect.height;
+  let nearest = null;
+  let distance = 15 ** 2;
+  positions.forEach((point, index) => {
+    const squared = (point.x - x) ** 2 + (point.y - y) ** 2;
+    if (squared < distance) {
+      nearest = index;
+      distance = squared;
+    }
+  });
+  return nearest;
+}
+
+export function setEmbeddingModel(exportData) {
+  model = exportData;
+  positions = projectToCanvas(principalComponents(model.weights["embedding.weight"]));
+  select(2);
+}
+
+export function highlightWord(tokens) {
+  if (!model) return;
+  wordIds = new Set(tokens.map((token) => model.manifest.vocab.indexOf(token)).filter((id) => id >= 0));
+  const firstSound = tokens.find((token) =>
+    !token.startsWith("<") && model.manifest.vocab.includes(token),
+  );
+  if (firstSound) select(model.manifest.vocab.indexOf(firstSound));
+  else draw();
+}
+
+canvas.addEventListener("mousemove", (event) => {
+  const next = nearestPoint(event);
+  if (next !== hovered) {
+    hovered = next;
+    canvas.style.cursor = hovered === null ? "default" : "pointer";
+    draw();
+  }
+});
+canvas.addEventListener("mouseleave", () => {
+  hovered = null;
+  draw();
+});
+canvas.addEventListener("click", (event) => {
+  const index = nearestPoint(event);
+  if (index !== null) select(index);
+});
+$("embedding-search").addEventListener("input", (event) => {
+  if (!model) return;
+  const query = event.target.value.trim().normalize("NFC").toLocaleLowerCase();
+  if (!query) return;
+  const index = model.manifest.vocab.findIndex((token) =>
+    token.normalize("NFC").toLocaleLowerCase().includes(query),
+  );
+  if (index >= 0) select(index);
+});
