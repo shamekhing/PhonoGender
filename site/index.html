@@ -10,9 +10,18 @@
     <script type="module" src="./app.mjs"></script>
   </head>
   <body>
+    <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M2 12h2l2-7 4 14 4-14 3 10 2-3h3" /></symbol>
+      <symbol id="icon-input" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8M8 13h5M8 17h3" /></symbol>
+      <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M13 16V7M18 16v-8" /></symbol>
+      <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></symbol>
+      <symbol id="icon-space" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="16" cy="18" r="2"/><path d="m6.5 15.5 10-9M7 17h7" /></symbol>
+      <symbol id="icon-mask" viewBox="0 0 24 24"><path d="M4 5h16v12l-8 4-8-4V5ZM8 10h2M14 10h2M8 15c2.5 2 5.5 2 8 0" /></symbol>
+      <symbol id="icon-route" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h7a5 5 0 0 1 0 10h-4a4 4 0 0 0-4 4" /></symbol>
+    </svg>
     <main class="shell">
       <header class="masthead">
-        <div class="brand"><span class="brand-mark" aria-hidden="true">◌</span> PHONOGENDER</div>
+        <div class="brand"><span class="brand-mark"><svg class="icon"><use href="#icon-wave" /></svg></span> PHONOGENDER</div>
         <span class="eyebrow">A small model listening for grammatical gender</span>
       </header>
 
@@ -21,14 +30,14 @@
           <p class="kicker">German nouns · sound only</p>
           <h1 id="page-title">What does a noun <em>sound</em> like?</h1>
           <p class="lede">Explore how a compact Transformer assigns probability to <i>der</i>, <i>die</i>, and <i>das</i> from pronunciation tokens.</p>
+          <div class="model-facts"><span><b>67</b> sound tokens</span><span><b>2</b> encoder layers</span><span><b>2</b> attention heads</span></div>
         </div>
         <div class="device-card"><span class="device-dot"></span><span id="model-status" role="status" aria-live="polite">Checking model export…</span></div>
       </section>
 
       <section class="workspace" aria-labelledby="try-title">
         <div class="panel input-panel">
-          <p class="section-number">01 / INPUT</p>
-          <h2 id="try-title">Try a noun</h2>
+          <div class="section-title"><span class="section-icon"><svg class="icon"><use href="#icon-input" /></svg></span><div><p class="section-number">01 / INPUT</p><h2 id="try-title">Try a noun</h2></div></div>
           <p class="hint">Dictionary lookup uses the exported eSpeak pronunciation. For an unseen word, enter the exact sound tokens yourself.</p>
           <form id="inference-form">
             <label for="word">Noun in the pronunciation dictionary</label>
@@ -43,9 +52,8 @@
         </div>
 
         <div class="panel result-panel" aria-labelledby="result-title">
-          <p class="section-number">02 / OUTPUT</p>
-          <h2 id="result-title">Article probabilities</h2>
-          <div id="empty-result" class="empty-result">Load the model and enter a noun to see a prediction.</div>
+          <div class="section-title"><span class="section-icon"><svg class="icon"><use href="#icon-chart" /></svg></span><div><p class="section-number">02 / OUTPUT</p><h2 id="result-title">Article probabilities</h2></div></div>
+          <div id="empty-result" class="empty-result"><svg class="icon empty-icon"><use href="#icon-chart" /></svg><span>Enter a noun to see the model's prediction.</span></div>
           <div id="results" hidden>
             <div id="winner" class="winner"></div>
             <div id="probabilities" class="probabilities"></div>
@@ -56,10 +64,7 @@
 
       <section class="layer-tour panel" aria-labelledby="layer-title">
         <div class="tour-topline">
-          <div>
-            <p class="section-number">03 / INSIDE THE MODEL</p>
-            <h2 id="layer-title">Watch the word move through the network</h2>
-          </div>
+          <div class="section-title"><span class="section-icon"><svg class="icon"><use href="#icon-layers" /></svg></span><div><p class="section-number">03 / INSIDE THE MODEL</p><h2 id="layer-title">Watch the word move through the network</h2></div></div>
           <div class="tour-controls">
             <button id="step-back" type="button" aria-label="Previous model step" disabled>←</button>
             <button id="play-tour" type="button" disabled>Play steps</button>
@@ -94,7 +99,7 @@
 
       <section class="embedding panel" aria-labelledby="embedding-title">
         <div class="embedding-heading">
-          <div><p class="section-number">04 / LEARNED EMBEDDINGS</p><h2 id="embedding-title">The sound map</h2></div>
+          <div class="section-title"><span class="section-icon"><svg class="icon"><use href="#icon-space" /></svg></span><div><p class="section-number">04 / LEARNED EMBEDDINGS</p><h2 id="embedding-title">The sound map</h2></div></div>
           <label class="search-label" for="embedding-search">Find a token <input id="embedding-search" type="search" placeholder="Type an IPA token" autocomplete="off" /></label>
         </div>
         <p class="hint">All 67 learned token vectors projected from 16 dimensions into two principal components. Tokens from the current word glow. Select a point to inspect its nearest neighbors in the full 16-dimensional space.</p>
@@ -106,10 +111,7 @@
 
       <section class="influence panel" aria-labelledby="influence-title">
         <div class="influence-heading">
-          <div>
-            <p class="section-number">05 / SOUND INFLUENCE</p>
-            <h2 id="influence-title">Which sounds move the prediction?</h2>
-          </div>
+          <div class="section-title"><span class="section-icon"><svg class="icon"><use href="#icon-mask" /></svg></span><div><p class="section-number">05 / SOUND INFLUENCE</p><h2 id="influence-title">Which sounds move the prediction?</h2></div></div>
           <div id="focus-buttons" class="focus-buttons" role="group" aria-label="Article to inspect"></div>
         </div>
         <p class="hint">Each bar shows how one article's raw logit changes when that sound token is replaced by <code>&lt;MASK&gt;</code>. Positive values support that article in this model; negative values oppose it.</p>
@@ -120,7 +122,7 @@
       </section>
 
       <section class="trace panel" aria-labelledby="trace-title">
-        <div class="trace-heading"><div><p class="section-number">06 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div><p>Inference runs locally in your browser.</p></div>
+        <div class="trace-heading"><div class="section-title"><span class="section-icon"><svg class="icon"><use href="#icon-route" /></svg></span><div><p class="section-number">06 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div></div><p>Inference runs locally in your browser.</p></div>
         <div class="stages" aria-label="Inference stages"><span>Pronunciation</span><b>→</b><span>Token IDs</span><b>→</b><span>2 encoder blocks</span><b>→</b><span>Mean pooling</span><b>→</b><span>3 logits</span></div>
         <div class="trace-grid">
           <div><h3>Sound tokens</h3><div id="token-list" class="tokens muted">Waiting for input</div></div>

@@ -20,6 +20,7 @@ function stopPlayback() {
   if (timer) clearInterval(timer);
   timer = null;
   $("play-tour").textContent = "Play steps";
+  $("play-tour").dataset.playing = "false";
 }
 
 function stageData() {
@@ -244,6 +245,10 @@ function renderStage() {
   renderHeadButtons(stage);
   renderViewButtons(stage);
   drawStates(stage);
+  const panels = document.querySelector(".layer-panels");
+  panels.classList.remove("stage-enter");
+  void panels.offsetWidth;
+  panels.classList.add("stage-enter");
   $("attention-view").hidden = !stage.attention;
   $("attention-placeholder").hidden = Boolean(stage.attention);
   if (stage.attention) {
@@ -284,6 +289,7 @@ $("play-tour").addEventListener("click", () => {
   }
   if (stageIndex >= tour.trace.stages.length + 1) stageIndex = 0;
   $("play-tour").textContent = "Pause";
+  $("play-tour").dataset.playing = "true";
   renderStage();
   timer = setInterval(() => {
     if (stageIndex >= tour.trace.stages.length + 1) {
