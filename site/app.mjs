@@ -1,16 +1,29 @@
-import { ARTICLES, encodePhones, calibratedProbabilities, pronunciationFor } from "./core.mjs";
+import {
+  ARTICLES,
+  calibratedProbabilities,
+  encodePhones,
+  logitEffects,
+  maskedInputs,
+  pronunciationFor,
+} from "./core.mjs";
 
-const $ = (id) => document.getElementById(id);
+const element = (id) => document.getElementById(id);
 const asset = (name) => new URL(`./assets/${name}`, import.meta.url);
-const state = { session: null, manifest: null, dictionary: null };
+const state = {
+  session: null,
+  manifest: null,
+  dictionary: null,
+  lastPrediction: null,
+  focus: 0,
+};
 
-function status(message, ready = false) {
-  $("model-status").textContent = message;
-  $("model-status").parentElement.classList.toggle("ready", ready);
-  $("run-button").disabled = !ready;
+function setStatus(message, ready = false) {
+  element("model-status").textContent = message;
+  element("model-status").parentElement.classList.toggle("ready", ready);
+  element("run-button").disabled = !ready;
 }
 
-async function jsonAsset(name) {
+async function loadJson(name) {
   const response = await fetch(asset(name));
   if (!response.ok) throw new Error(`${name} is unavailable (${response.status}).`);
   return response.json();
@@ -18,57 +31,90 @@ async function jsonAsset(name) {
 
 async function initialize() {
   if (!globalThis.ort) {
-    status("ONNX Runtime Web could not load");
+    setStatus("ONNX Runtime Web could not load");
     return;
   }
+
   try {
-    const model = await jsonAsset("model.json");
-    const manifest = model.manifest;
-    if (!Array.isArray(manifest?.vocab) || !manifest.vocab.length) throw new Error("Export vocabulary is missing.");
-    if (manifest.articles && JSON.stringify(manifest.articles) !== JSON.stringify(ARTICLES)) throw new Error("Unexpected class order in export.");
+    const { manifest } = await loadJson("model.json");
+    if (!Array.isArray(manifest?.vocab) || !manifest.vocab.length) {
+      throw new Error("Export vocabulary is missing.");
+    }
+    if (JSON.stringify(manifest.articles) !== JSON.stringify(ARTICLES)) {
+      throw new Error("Unexpected class order in export.");
+    }
     state.manifest = manifest;
-    try { state.dictionary = await jsonAsset("pronunciations.json"); }
-    catch { state.dictionary = null; }
-    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
-    state.session = await ort.InferenceSession.create(asset("model.onnx").href, { executionProviders: ["wasm"] });
-    status(state.dictionary ? "Model ready · dictionary loaded" : "Model ready · direct tokens only", true);
+
+    try {
+      state.dictionary = await loadJson("pronunciations.json");
+    } catch {
+      state.dictionary = null;
+    }
+
+    ort.env.wasm.wasmPaths =
+      "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+    state.session = await ort.InferenceSession.create(asset("model.onnx").href, {
+      executionProviders: ["wasm"],
+    });
+    setStatus(
+      state.dictionary ? "Model ready · dictionary loaded" : "Model ready · direct tokens only",
+      true,
+    );
   } catch (error) {
-    status("Waiting for ONNX export");
-    $("input-message").textContent = `${error.message} Add the export files to site/assets/ after training.`;
+    setStatus("Model unavailable");
+    element("input-message").textContent = error.message;
   }
 }
 
-function showTokens(element, items) {
-  element.replaceChildren();
-  element.classList.remove("muted");
+function showChips(target, items) {
+  target.replaceChildren();
+  target.classList.remove("muted");
   for (const item of items) {
     const chip = document.createElement("span");
     chip.textContent = String(item);
-    element.append(chip);
+    target.append(chip);
   }
 }
 
-function showResult(tokens, ids, logits, probabilities) {
-  $("empty-result").hidden = true;
-  $("results").hidden = false;
+async function runRows(rows) {
+  const width = rows[0].length;
+  const flat = rows.flat();
+  const input = new ort.Tensor(
+    "int64",
+    BigInt64Array.from(flat, BigInt),
+    [rows.length, width],
+  );
+  const output = await state.session.run({ [state.session.inputNames[0]]: input });
+  const values = output[state.session.outputNames[0]].data;
+  return Array.from({ length: rows.length }, (_, index) =>
+    Array.from(values.slice(index * ARTICLES.length, (index + 1) * ARTICLES.length)),
+  );
+}
+
+function showProbabilities(probabilities) {
   const leading = probabilities.indexOf(Math.max(...probabilities));
-  $("winner").replaceChildren();
-  $("winner").append("Most likely: ");
-  const bold = document.createElement("strong");
-  bold.textContent = ARTICLES[leading];
-  $("winner").append(bold);
-  const rows = $("probabilities");
+  element("empty-result").hidden = true;
+  element("results").hidden = false;
+
+  const winner = element("winner");
+  winner.replaceChildren("Most likely: ");
+  const article = document.createElement("strong");
+  article.textContent = ARTICLES[leading];
+  winner.append(article);
+
+  const rows = element("probabilities");
   rows.replaceChildren();
   probabilities.forEach((probability, index) => {
     const row = document.createElement("div");
     row.className = `prob-row${index === leading ? " leading" : ""}`;
     const line = document.createElement("div");
     line.className = "prob-line";
-    const article = document.createElement("span");
-    article.textContent = ARTICLES[index];
+    const label = document.createElement("span");
+    label.textContent = ARTICLES[index];
     const percent = document.createElement("span");
     percent.textContent = `${(probability * 100).toFixed(1)}%`;
-    line.append(article, percent);
+    line.append(label, percent);
+
     const bar = document.createElement("div");
     bar.className = "bar";
     const fill = document.createElement("div");
@@ -78,28 +124,121 @@ function showResult(tokens, ids, logits, probabilities) {
     row.append(line, bar);
     rows.append(row);
   });
-  showTokens($("token-list"), tokens);
-  showTokens($("id-list"), ids);
-  showTokens($("logit-list"), Array.from(logits, (value, index) => `${ARTICLES[index]} ${value.toFixed(3)}`));
+  return leading;
 }
 
-$("inference-form").addEventListener("submit", async (event) => {
+function showFocusButtons() {
+  const group = element("focus-buttons");
+  group.replaceChildren();
+  ARTICLES.forEach((article, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "focus-button";
+    button.textContent = article;
+    button.setAttribute("aria-pressed", String(index === state.focus));
+    button.addEventListener("click", () => {
+      state.focus = index;
+      showFocusButtons();
+      showInfluence();
+    });
+    group.append(button);
+  });
+}
+
+function showInfluence() {
+  const { phones, logits, maskedLogits } = state.lastPrediction;
+  const effects = logitEffects(logits, maskedLogits, state.focus);
+  const scale = Math.max(...effects.map(Math.abs), 0.001);
+  const chart = element("influence-chart");
+  chart.replaceChildren();
+
+  effects.forEach((effect, index) => {
+    const row = document.createElement("div");
+    row.className = "effect-row";
+    row.setAttribute(
+      "aria-label",
+      `${phones[index]}: ${effect >= 0 ? "supports" : "opposes"} ${ARTICLES[state.focus]} by ${Math.abs(effect).toFixed(3)} logit units`,
+    );
+
+    const number = document.createElement("span");
+    number.className = "effect-index";
+    number.textContent = String(index + 1).padStart(2, "0");
+    const token = document.createElement("span");
+    token.className = "effect-token";
+    token.textContent = phones[index];
+    const axis = document.createElement("div");
+    axis.className = "effect-axis";
+    const zero = document.createElement("span");
+    zero.className = "effect-zero";
+    const bar = document.createElement("span");
+    bar.className = `effect-bar ${effect >= 0 ? "supports" : "opposes"}`;
+    bar.style.width = `${(Math.abs(effect) / scale) * 47}%`;
+    axis.append(zero, bar);
+    const value = document.createElement("span");
+    value.className = "effect-value";
+    value.textContent = `${effect >= 0 ? "+" : ""}${effect.toFixed(3)}`;
+    row.append(number, token, axis, value);
+    chart.append(row);
+  });
+
+  element("influence-empty").hidden = true;
+  chart.hidden = false;
+  element("influence-note").hidden = false;
+}
+
+function showTrace(tokens, ids, logits) {
+  showChips(element("token-list"), tokens);
+  showChips(element("id-list"), ids);
+  showChips(
+    element("logit-list"),
+    logits.map((value, index) => `${ARTICLES[index]} ${value.toFixed(3)}`),
+  );
+}
+
+function inputPhones() {
+  const direct = element("phones").value.trim();
+  if (direct) return direct.split("|").map((token) => token.trim()).filter(Boolean);
+  const word = element("word").value.trim();
+  const phones = pronunciationFor(word, state.dictionary ?? {});
+  if (phones) return phones;
+  throw new Error(
+    state.dictionary
+      ? "Word not in the pronunciation dictionary. Enter sound tokens instead."
+      : "Pronunciation dictionary unavailable. Enter sound tokens instead.",
+  );
+}
+
+element("inference-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!state.session) return;
-  $("input-message").textContent = "";
+  element("input-message").textContent = "";
+  element("run-button").disabled = true;
+  element("run-button").firstChild.textContent = "Running inference ";
+
   try {
-    const direct = $("phones").value.trim();
-    const word = $("word").value.trim();
-    const phones = direct ? direct.split("|").map((token) => token.trim()).filter(Boolean) : pronunciationFor(word, state.dictionary ?? {});
-    if (!phones) throw new Error(state.dictionary ? "Word not in the pronunciation dictionary. Enter sound tokens instead." : "Pronunciation dictionary is unavailable. Enter sound tokens instead.");
-    const { tokens, ids, unknown } = encodePhones(phones, state.manifest.vocab, state.manifest.max_len);
-    const input = new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]);
-    const output = await state.session.run({ [state.session.inputNames[0]]: input });
-    const logits = output[state.session.outputNames[0]].data;
+    const phones = inputPhones();
+    const { tokens, ids, unknown } = encodePhones(
+      phones, state.manifest.vocab, state.manifest.max_len,
+    );
+    const [logits] = await runRows([ids]);
+    const maskedLogits = await runRows(maskedInputs(ids));
     const probabilities = calibratedProbabilities(logits, state.manifest.temperature);
-    showResult(tokens, ids, logits, probabilities);
-    if (unknown.length) $("input-message").textContent = `Unknown tokens mapped to <UNK>: ${unknown.join(", ")}`;
-  } catch (error) { $("input-message").textContent = error.message; }
+
+    state.focus = showProbabilities(probabilities);
+    state.lastPrediction = { phones, logits, maskedLogits };
+    showFocusButtons();
+    showInfluence();
+    showTrace(tokens, ids, logits);
+    if (unknown.length) {
+      element("input-message").textContent =
+        `Unknown tokens mapped to <UNK>: ${unknown.join(", ")}`;
+    }
+  } catch (error) {
+    element("input-message").textContent = error.message;
+  } finally {
+    element("run-button").disabled = false;
+    element("run-button").firstChild.textContent = "Run inference ";
+  }
 });
 
 initialize();

@@ -24,3 +24,19 @@ export function pronunciationFor(word, dictionary) {
   const key = Object.keys(dictionary).find((candidate) => candidate.normalize("NFC").toLocaleLowerCase("de") === normalized);
   return key ? dictionary[key] : null;
 }
+
+export function maskedInputs(ids, maskId = 4) {
+  if (ids.length < 3) throw new Error("A noun needs at least one sound token.");
+  const rows = [];
+  for (let position = 1; position < ids.length - 1; position += 1) {
+    const row = [...ids];
+    row[position] = maskId;
+    rows.push(row);
+  }
+  return rows;
+}
+
+export function logitEffects(original, masked, classIndex) {
+  if (classIndex < 0 || classIndex >= ARTICLES.length) throw new Error("Invalid article index.");
+  return masked.map((row) => original[classIndex] - row[classIndex]);
+}

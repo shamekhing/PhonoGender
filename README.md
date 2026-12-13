@@ -460,11 +460,12 @@ flowchart LR
     C --> D[Local model inference]
     D --> E[Article probabilities]
     D --> F[Token, ID and logit trace]
+    D --> G[One-sound masking effects]
 ```
 
-The interface in `site/` uses static HTML, CSS and JavaScript with ONNX Runtime Web. The model executes locally in the browser. The page shows the sound tokens, token IDs, model stages, logits and temperature-scaled article probabilities. It contains no browser training path. ONNX Runtime Web is loaded from a pinned CDN version, so the first load needs network access.
+The interface in `site/` uses static HTML, CSS and JavaScript with ONNX Runtime Web. The model executes locally in the browser. The page shows the sound tokens, token IDs, model stages, logits and temperature-scaled article probabilities. Its sound influence chart masks each phone in turn and shows the change in a selected article's logit. These extra ONNX calls are inference only; the site contains no training path. ONNX Runtime Web is loaded from a pinned CDN version, so the first load needs network access.
 
-The pronunciation dictionary enables inference for retained corpus words. Users may enter exact IPA tokens separated by `|` for other words. Arbitrary unseen written words still require a browser-compatible grapheme-to-phoneme implementation. The exported ONNX graph returns logits only, so attention heatmaps require a future export with additional outputs or an equivalent implementation.
+The pronunciation dictionary enables inference for retained corpus words. Users may enter exact IPA tokens separated by `|` for other words. Arbitrary unseen written words still require a browser-compatible grapheme-to-phoneme implementation. Masking effects measure sensitivity to a token replacement, not attention or a causal linguistic rule. The exported ONNX graph returns logits only, so attention heatmaps require a future export with additional outputs or an equivalent implementation.
 
 The exported browser assets are now copied to `site/assets/`. To refresh them after a future training run:
 

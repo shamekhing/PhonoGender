@@ -54,8 +54,23 @@
         </div>
       </section>
 
+      <section class="influence panel" aria-labelledby="influence-title">
+        <div class="influence-heading">
+          <div>
+            <p class="section-number">03 / SOUND INFLUENCE</p>
+            <h2 id="influence-title">Which sounds move the prediction?</h2>
+          </div>
+          <div id="focus-buttons" class="focus-buttons" role="group" aria-label="Article to inspect"></div>
+        </div>
+        <p class="hint">Each bar shows how one article's raw logit changes when that sound token is replaced by <code>&lt;MASK&gt;</code>. Positive values support that article in this model; negative values oppose it.</p>
+        <div id="influence-empty" class="influence-empty">Run inference to reveal the sound-level effects.</div>
+        <div class="influence-guide" aria-hidden="true"><span>← Opposes selected article</span><span>Supports selected article →</span></div>
+        <div id="influence-chart" class="influence-chart" hidden></div>
+        <p id="influence-note" class="field-note" hidden>Masking changes the entire context. These values are model sensitivity, not a linguistic explanation or an attention score.</p>
+      </section>
+
       <section class="trace panel" aria-labelledby="trace-title">
-        <div class="trace-heading"><div><p class="section-number">03 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div><p>Inference runs locally in your browser.</p></div>
+        <div class="trace-heading"><div><p class="section-number">04 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div><p>Inference runs locally in your browser.</p></div>
         <div class="stages" aria-label="Inference stages"><span>Pronunciation</span><b>→</b><span>Token IDs</span><b>→</b><span>2 encoder blocks</span><b>→</b><span>Mean pooling</span><b>→</b><span>3 logits</span></div>
         <div class="trace-grid">
           <div><h3>Sound tokens</h3><div id="token-list" class="tokens muted">Waiting for input</div></div>
