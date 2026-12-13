@@ -3,6 +3,8 @@ const canvas = $("embedding-canvas");
 const context = canvas.getContext("2d");
 let model = null;
 let positions = [];
+let rawPoints = [];
+let angle = 0;
 let wordIds = new Set();
 let selected = null;
 let hovered = null;
@@ -29,7 +31,7 @@ function principalComponents(vectors) {
   );
   const multiply = (vector) => covariance.map((row) => dot(row, vector));
   const components = [];
-  for (let component = 0; component < 2; component += 1) {
+  for (let component = 0; component < 3; component += 1) {
     let direction = normalize(Array.from({ length: dimension }, (_, index) =>
       Math.sin((index + 1) * (component + 1) * 1.7),
     ));
@@ -47,8 +49,9 @@ function principalComponents(vectors) {
 }
 
 function projectToCanvas(points) {
-  const xs = points.map((point) => point[0]);
-  const ys = points.map((point) => point[1]);
+  const rotated = points.map(([x, y, z]) => [x * Math.cos(angle) + z * Math.sin(angle), y]);
+  const xs = rotated.map((point) => point[0]);
+  const ys = rotated.map((point) => point[1]);
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
@@ -56,7 +59,7 @@ function projectToCanvas(points) {
   const margin = 52;
   const width = canvas.width - 2 * margin;
   const height = canvas.height - 2 * margin;
-  return points.map(([x, y]) => ({
+  return rotated.map(([x, y]) => ({
     x: margin + ((x - minX) / (maxX - minX || 1)) * width,
     y: canvas.height - margin - ((y - minY) / (maxY - minY || 1)) * height,
   }));
@@ -77,7 +80,7 @@ function draw() {
   context.stroke();
   context.fillStyle = "#718e9d";
   context.font = "11px system-ui";
-  context.fillText("PC 1", canvas.width - 62, canvas.height / 2 - 9);
+  context.fillText("PC 1 / PC 3", canvas.width - 88, canvas.height / 2 - 9);
   context.fillText("PC 2", canvas.width / 2 + 9, 43);
 
   positions.forEach(({ x, y }, index) => {
@@ -150,7 +153,8 @@ function nearestPoint(event) {
 
 export function setEmbeddingModel(exportData) {
   model = exportData;
-  positions = projectToCanvas(principalComponents(model.weights["embedding.weight"]));
+  rawPoints = principalComponents(model.weights["embedding.weight"]);
+  positions = projectToCanvas(rawPoints);
   select(2);
 }
 
@@ -188,4 +192,9 @@ $("embedding-search").addEventListener("input", (event) => {
     token.normalize("NFC").toLocaleLowerCase().includes(query),
   );
   if (index >= 0) select(index);
+});
+$("embedding-rotate").addEventListener("input", (event) => {
+  angle = Number(event.target.value) * Math.PI / 180;
+  positions = projectToCanvas(rawPoints);
+  draw();
 });
