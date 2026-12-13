@@ -56,14 +56,20 @@
       <section class="layer-tour panel" aria-labelledby="layer-title">
         <div class="tour-topline">
           <div class="section-title"><div><p class="section-number">03 / INSIDE THE MODEL</p><h2 id="layer-title">Watch the word move through the network</h2></div></div>
-          <div class="tour-controls">
-            <button id="step-back" type="button" aria-label="Previous model step" disabled>⏮</button>
-            <button id="play-tour" type="button" disabled>Play steps</button>
-            <button id="step-forward" type="button" aria-label="Next model step" disabled>⏭</button>
-          </div>
         </div>
         <p class="hint">Real values from this trained model. Step through its sound vectors, two encoder layers, pooling, and final logits. Choose an attention head and a sound to inspect where it looks.</p>
-        <div id="layer-steps" class="layer-steps" role="group" aria-label="Model stages"></div>
+        <div class="tour-controls">
+          <button id="step-back" type="button" aria-label="Previous model step" disabled>⏮</button>
+          <button id="play-tour" type="button" disabled>Play steps</button>
+          <button id="step-forward" type="button" aria-label="Next model step" disabled>⏭</button>
+        </div>
+        <div id="layer-steps" class="layer-steps" role="group" aria-label="Model stages">
+          <span class="stage-preview">Input + position</span>
+          <span class="stage-preview">Encoder 1</span>
+          <span class="stage-preview">Encoder 2</span>
+          <span class="stage-preview">Mean pool</span>
+          <span class="stage-preview">Classifier</span>
+        </div>
         <div id="layer-empty" class="influence-empty">Run inference to open the layer view.</div>
         <div id="layer-content" hidden>
           <div class="layer-heading"><div><span id="layer-counter" class="section-number"></span><h3 id="layer-name"></h3></div><p id="layer-description"></p></div>
