@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101a27" />
+    <title>PhonoGender | Sound to article</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">◌</span> PHONOGENDER</div>
+        <span class="eyebrow">A small model listening for grammatical gender</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="kicker">German nouns · sound only</p>
+          <h1 id="page-title">What does a noun <em>sound</em> like?</h1>
+          <p class="lede">Explore how a compact Transformer assigns probability to <i>der</i>, <i>die</i>, and <i>das</i> from pronunciation tokens.</p>
+        </div>
+        <div class="device-card"><span class="device-dot"></span><span id="model-status" role="status" aria-live="polite">Checking model export…</span></div>
+      </section>
+
+      <section class="workspace" aria-labelledby="try-title">
+        <div class="panel input-panel">
+          <p class="section-number">01 / INPUT</p>
+          <h2 id="try-title">Try a noun</h2>
+          <p class="hint">Dictionary lookup uses the exported eSpeak pronunciation. For an unseen word, enter the exact sound tokens yourself.</p>
+          <form id="inference-form">
+            <label for="word">Noun in the pronunciation dictionary</label>
+            <input id="word" name="word" type="text" placeholder="e.g. Haus" autocomplete="off" spellcheck="false" />
+            <div class="or"><span>or</span></div>
+            <label for="phones">Sound tokens separated by <code>|</code></label>
+            <input id="phones" name="phones" type="text" placeholder="ˈ|h|aʊ̯|s" autocomplete="off" spellcheck="false" />
+            <p class="field-note">When sound tokens are entered, they take priority over the word. Use tokens from the exported vocabulary.</p>
+            <button id="run-button" type="submit" disabled>Run inference <span aria-hidden="true">↗</span></button>
+          </form>
+          <p id="input-message" class="message" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="panel result-panel" aria-labelledby="result-title">
+          <p class="section-number">02 / OUTPUT</p>
+          <h2 id="result-title">Article probabilities</h2>
+          <div id="empty-result" class="empty-result">Load the model and enter a noun to see a prediction.</div>
+          <div id="results" hidden>
+            <div id="winner" class="winner"></div>
+            <div id="probabilities" class="probabilities"></div>
+            <p class="result-note">Probabilities use the validation-fitted temperature. They describe this model's prediction, not a rule of German grammar.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="trace panel" aria-labelledby="trace-title">
+        <div class="trace-heading"><div><p class="section-number">03 / MODEL TRACE</p><h2 id="trace-title">From sound to logits</h2></div><p>Inference runs locally in your browser.</p></div>
+        <div class="stages" aria-label="Inference stages"><span>Pronunciation</span><b>→</b><span>Token IDs</span><b>→</b><span>2 encoder blocks</span><b>→</b><span>Mean pooling</span><b>→</b><span>3 logits</span></div>
+        <div class="trace-grid">
+          <div><h3>Sound tokens</h3><div id="token-list" class="tokens muted">Waiting for input</div></div>
+          <div><h3>Token IDs</h3><div id="id-list" class="tokens muted">Waiting for input</div></div>
+          <div><h3>Raw logits</h3><div id="logit-list" class="tokens muted">Waiting for inference</div></div>
+        </div>
+        <p class="field-note">The current ONNX export returns logits only. Per-head attention is not available in this browser view.</p>
+      </section>
+
+      <footer>Research prototype · Pronunciations derive from the German Nouns dataset and eSpeak NG. <a href="https://github.com/gambolputty/german-nouns">Source and attribution</a></footer>
+    </main>
+  </body>
+</html>

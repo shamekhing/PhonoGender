@@ -1,0 +1,4 @@
+Pronunciation dictionary derived from German Nouns by Gregor Weichbrodt and German Wiktionary contributors, CC BY-SA 4.0. https://raw.githubusercontent.com/gambolputty/german-nouns/main/german_nouns/nouns.csv
+Source SHA256: 7b34ca76bb753fa5d3d2b683ecc987824ae874b375ac999a797074fafba2768e
+Pronunciation transformation: espeak-phone-boundaries-stress-v2
+License: https://creativecommons.org/licenses/by-sa/4.0/
