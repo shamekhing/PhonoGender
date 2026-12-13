@@ -4,6 +4,8 @@ const context = canvas.getContext("2d");
 let model = null;
 let positions = [];
 let rawPoints = [];
+let plotScale = 1;
+let axisLength = 1;
 let yaw = 0;
 let pitch = 0;
 let drag = null;
@@ -51,26 +53,44 @@ function principalComponents(vectors) {
   return centered.map((row) => components.map((axis) => dot(row, axis)));
 }
 
+function rotatePoint([x, y, z]) {
+  const horizontal = x * Math.cos(yaw) + z * Math.sin(yaw);
+  const depth = -x * Math.sin(yaw) + z * Math.cos(yaw);
+  const vertical = y * Math.cos(pitch) - depth * Math.sin(pitch);
+  return [horizontal, vertical];
+}
+
+function projectPoint(point) {
+  const [horizontal, vertical] = rotatePoint(point);
+  return {
+    x: canvas.width / 2 + horizontal * plotScale,
+    y: canvas.height / 2 - vertical * plotScale,
+  };
+}
+
 function projectToCanvas(points) {
-  const rotated = points.map(([x, y, z]) => {
-    const horizontal = x * Math.cos(yaw) + z * Math.sin(yaw);
-    const depth = -x * Math.sin(yaw) + z * Math.cos(yaw);
-    const vertical = y * Math.cos(pitch) - depth * Math.sin(pitch);
-    return [horizontal, vertical];
-  });
-  const xs = rotated.map((point) => point[0]);
-  const ys = rotated.map((point) => point[1]);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const margin = 52;
-  const width = canvas.width - 2 * margin;
-  const height = canvas.height - 2 * margin;
-  return rotated.map(([x, y]) => ({
-    x: margin + ((x - minX) / (maxX - minX || 1)) * width,
-    y: canvas.height - margin - ((y - minY) / (maxY - minY || 1)) * height,
-  }));
+  return points.map(projectPoint);
+}
+
+function drawAxes() {
+  const axes = [
+    { vector: [axisLength, 0, 0], label: "PC1", color: "#87ddc5" },
+    { vector: [0, axisLength, 0], label: "PC2", color: "#efa985" },
+    { vector: [0, 0, axisLength], label: "PC3", color: "#95b9ef" },
+  ];
+  context.font = "12px system-ui";
+  for (const axis of axes) {
+    const end = projectPoint(axis.vector);
+    const start = projectPoint(axis.vector.map((value) => -value));
+    context.strokeStyle = axis.color;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    context.lineTo(end.x, end.y);
+    context.stroke();
+    context.fillStyle = axis.color;
+    context.fillText(axis.label, end.x + 7, end.y - 7);
+  }
 }
 
 function draw() {
@@ -78,18 +98,7 @@ function draw() {
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#10212e";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.strokeStyle = "#294557";
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(32, canvas.height / 2);
-  context.lineTo(canvas.width - 32, canvas.height / 2);
-  context.moveTo(canvas.width / 2, 32);
-  context.lineTo(canvas.width / 2, canvas.height - 32);
-  context.stroke();
-  context.fillStyle = "#718e9d";
-  context.font = "11px system-ui";
-  context.fillText("PC 1 / PC 3", canvas.width - 88, canvas.height / 2 - 9);
-  context.fillText("PC 2", canvas.width / 2 + 9, 43);
+  drawAxes();
 
   positions.forEach(({ x, y }, index) => {
     const active = wordIds.has(index);
@@ -162,6 +171,9 @@ function nearestPoint(event) {
 export function setEmbeddingModel(exportData) {
   model = exportData;
   rawPoints = principalComponents(model.weights["embedding.weight"]);
+  const radius = Math.max(...rawPoints.map((point) => Math.sqrt(dot(point, point))), 0.001);
+  plotScale = Math.min(canvas.width, canvas.height) * 0.38 / radius;
+  axisLength = radius * 0.9;
   positions = projectToCanvas(rawPoints);
   select(2);
 }
