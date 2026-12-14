@@ -59,9 +59,9 @@
         </div>
         <p class="hint">Real values from this trained model. Step through its sound vectors, two encoder layers, pooling, and final logits. Choose an attention head and a sound to inspect where it looks.</p>
         <div class="tour-controls">
-          <button id="step-back" type="button" aria-label="Previous model step" disabled>⏮</button>
-          <button id="play-tour" type="button" disabled>Play steps</button>
-          <button id="step-forward" type="button" aria-label="Next model step" disabled>⏭</button>
+          <button id="step-back" type="button" aria-label="Previous model step" title="Previous step" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v14H4zM19 5v14L7 12z" /></svg></button>
+          <button id="play-tour" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-shape" d="M7 4v16l13-8z" /><path class="pause-shape" d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg><span class="control-label">Play steps</span></button>
+          <button id="step-forward" type="button" aria-label="Next model step" title="Next step" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5h2v14h-2zM5 5v14l12-7z" /></svg></button>
         </div>
         <div id="layer-steps" class="layer-steps" role="group" aria-label="Model stages">
           <span class="stage-preview">Input + position</span>

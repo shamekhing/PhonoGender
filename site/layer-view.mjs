@@ -19,7 +19,7 @@ let timer = null;
 function stopPlayback() {
   if (timer) clearInterval(timer);
   timer = null;
-  $("play-tour").textContent = "Play steps";
+  $("play-tour").querySelector(".control-label").textContent = "Play steps";
   $("play-tour").dataset.playing = "false";
 }
 
@@ -59,15 +59,22 @@ function color(value, maximum) {
     : `rgba(238, 164, 127, ${0.08 + 0.88 * intensity})`;
 }
 
+function fitCanvas(canvas) {
+  const frame = canvas.parentElement;
+  frame.classList.toggle("compact", canvas.height < 260 && canvas.width <= frame.clientWidth);
+}
+
 function drawStates(stage) {
   const values = matrixFor(stage);
   const canvas = $("state-canvas");
   const context = canvas.getContext("2d");
-  const cell = 23;
   const left = 70;
   const top = 29;
+  const available = canvas.parentElement.clientWidth || 460;
+  const cell = Math.max(23, Math.min(34, Math.floor((available - left - 12) / values[0].length)));
   canvas.width = left + values[0].length * cell + 9;
   canvas.height = top + values.length * cell + 9;
+  fitCanvas(canvas);
   context.fillStyle = "#10212e";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.font = "11px system-ui";
@@ -101,10 +108,12 @@ function drawAttention(stage) {
   const weights = stage.attention[headIndex];
   const canvas = $("attention-canvas");
   const context = canvas.getContext("2d");
-  const cell = 23;
   const pad = 32;
+  const available = canvas.parentElement.clientWidth || 460;
+  const cell = Math.max(23, Math.min(58, Math.floor((available - pad - 12) / weights.length)));
   canvas.width = pad + weights.length * cell + 7;
   canvas.height = pad + weights.length * cell + 7;
+  fitCanvas(canvas);
   context.fillStyle = "#10212e";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.font = "10px system-ui";
@@ -288,7 +297,7 @@ $("play-tour").addEventListener("click", () => {
     return;
   }
   if (stageIndex >= tour.trace.stages.length + 1) stageIndex = 0;
-  $("play-tour").textContent = "Pause";
+  $("play-tour").querySelector(".control-label").textContent = "Pause";
   $("play-tour").dataset.playing = "true";
   renderStage();
   timer = setInterval(() => {
@@ -311,4 +320,11 @@ $("attention-canvas").addEventListener("click", (event) => {
     queryIndex = row;
     renderStage();
   }
+});
+
+window.addEventListener("resize", () => {
+  if (!tour) return;
+  const stage = stageData();
+  drawStates(stage);
+  if (stage.attention) drawAttention(stage);
 });
